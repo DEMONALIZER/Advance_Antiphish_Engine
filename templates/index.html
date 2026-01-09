@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AntiPhish Engine</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+
+body{
+    font-family:'Courier New', monospace;
+    background:black;
+    color:#00ffee;
+    overflow:hidden;
+}
+
+/* ===== MATRIX ===== */
+canvas{position:fixed;inset:0;z-index:0}
+
+/* ===== GRID ===== */
+.grid{
+    position:fixed;inset:0;
+    background:
+      linear-gradient(rgba(0,255,238,.035) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(0,255,238,.035) 1px,transparent 1px);
+    background-size:50px 50px;
+    z-index:1;
+}
+
+/* ===== CENTER CARD ===== */
+.container{
+    position:relative;
+    z-index:2;
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:15px;
+}
+
+.card{
+    width:100%;
+    max-width:440px;
+    padding:35px;
+    background:rgba(0,255,204,.08);
+    border-radius:20px;
+    backdrop-filter:blur(14px);
+    border:1px solid rgba(0,255,204,.45);
+    box-shadow:
+        0 0 35px rgba(0,255,204,.35),
+        inset 0 0 20px rgba(0,255,204,.15);
+    text-align:center;
+}
+
+h1{
+    margin-bottom:25px;
+    text-shadow:0 0 20px #00ffee;
+}
+
+/* ===== INPUT ===== */
+input{
+    width:100%;
+    padding:14px;
+    background:black;
+    border:1px solid #00ffee;
+    color:#00ffee;
+    border-radius:12px;
+    outline:none;
+    font-size:15px;
+    box-shadow:0 0 12px rgba(0,255,238,.3);
+}
+
+input:focus{
+    box-shadow:0 0 25px rgba(0,255,238,.8);
+}
+
+/* ===== CYBER BUTTON ===== */
+button{
+    width:100%;
+    margin-top:22px;
+    padding:15px;
+    border-radius:999px;
+    background:
+        linear-gradient(145deg,
+            rgba(0,255,238,.35),
+            rgba(0,180,170,.15)
+        );
+    border:1px solid rgba(0,255,238,.6);
+    color:#00ffee;
+    cursor:pointer;
+    font-size:15px;
+    letter-spacing:1px;
+    position:relative;
+    overflow:hidden;
+    transition:.3s;
+    box-shadow:
+        0 0 25px rgba(0,255,238,.45),
+        inset 0 0 10px rgba(255,255,255,.15);
+}
+
+button::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:linear-gradient(
+        120deg,
+        transparent 40%,
+        rgba(255,255,255,.45),
+        transparent 60%
+    );
+    transform:translateX(-100%);
+}
+
+button:hover::after{
+    animation:shine 1.2s;
+}
+
+@keyframes shine{
+    to{transform:translateX(100%)}
+}
+
+button:hover{
+    box-shadow:0 0 45px #00ffee;
+}
+
+button:active{
+    transform:scale(.97);
+}
+
+/* ================= SAFE ================= */
+
+.safe-overlay{
+    position:fixed;
+    inset:0;
+    background:black;
+    z-index:999;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+}
+
+/* ===== OUTER ROTATING CIRCLE ===== */
+.cyber-shield{
+    width:240px;
+    height:240px;
+    border-radius:50%;
+    border:3px solid #00ffcc;
+    box-shadow:
+        0 0 40px #00ffcc,
+        inset 0 0 40px #00ffcc;
+    position:relative;
+    animation:rotateEase 6s ease-in-out infinite;
+}
+
+/* ===== DASHED ROTATING CIRCLE ===== */
+.cyber-shield::before{
+    content:"";
+    position:absolute;
+    inset:25px;
+    border-radius:50%;
+    border:2px dashed rgba(0,255,204,.6);
+    animation:rotateEaseReverse 4s ease-in-out infinite;
+}
+
+/* ===== INNER ROTATING CIRCLE ===== */
+.cyber-shield::after{
+    content:"";
+    position:absolute;
+    inset:45px;
+    border-radius:50%;
+    border:1px solid rgba(0,255,204,.4);
+    animation:rotateEase 8s ease-in-out infinite;
+}
+
+/* ===== ROTATION KEYFRAMES ===== */
+@keyframes rotateEase{
+    from{transform:rotate(0deg)}
+    to{transform:rotate(360deg)}
+}
+
+@keyframes rotateEaseReverse{
+    from{transform:rotate(0deg)}
+    to{transform:rotate(-360deg)}
+}
+
+/* ===== CENTER SHIELD (SOLID – NO ROTATION) ===== */
+.shield-core{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:80px;
+    color:#00ffcc;
+    text-shadow:0 0 30px #00ffcc;
+
+    /* pulse + rotation cancel */
+    animation:
+        shieldPulse 1.6s ease-in-out infinite,
+        counterRotate 6s linear infinite;
+}
+
+/* cancel parent rotation */
+@keyframes counterRotate{
+    from{transform:rotate(0deg)}
+    to{transform:rotate(-360deg)}
+}
+
+/* pulse only */
+@keyframes shieldPulse{
+    0%{scale:1}
+    50%{scale:1.12}
+    100%{scale:1}
+}
+
+/* ===== TEXT ===== */
+.safe-text{
+    margin-top:30px;
+    font-size:20px;
+    color:#00ffcc;
+    letter-spacing:2px;
+    text-align:center;
+}
+
+/* ================= UNSAFE ================= */
+
+.attack-overlay{
+    position:fixed;
+    inset:0;
+    background:black;
+    z-index:999;
+    animation:shake .12s infinite;
+}
+
+@keyframes shake{
+    25%{transform:translate(-2px,1px)}
+    50%{transform:translate(2px,-1px)}
+    75%{transform:translate(-1px,2px)}
+}
+
+.red-grid{
+    position:absolute;
+    inset:0;
+    background:
+      linear-gradient(rgba(255,0,0,.08) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,0,0,.08) 1px,transparent 1px);
+    background-size:30px 30px;
+}
+
+.glitch-lines{
+    position:absolute;
+    inset:0;
+    background:repeating-linear-gradient(
+        0deg,
+        rgba(255,0,0,.15),
+        rgba(255,0,0,.15) 2px,
+        transparent 2px,
+        transparent 6px
+    );
+    animation:scroll .4s linear infinite;
+}
+
+@keyframes scroll{to{background-position-y:20px}}
+
+.skull-core{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+}
+
+.skull{
+    font-size:120px;
+    color:red;
+    text-shadow:0 0 50px red;
+}
+
+.attack-text{
+    margin-top:25px;
+    font-size:22px;
+    color:red;
+    text-shadow:0 0 25px red;
+    letter-spacing:3px;
+    text-align:center;
+}
+
+/* ================= END ================= */
+</style>
+</head>
+
+<body>
+
+<canvas id="matrix"></canvas>
+<div class="grid"></div>
+
+<div class="container">
+<div class="card">
+<h1>🛡 AntiPhish Engine</h1>
+
+<form method="POST">
+    <input name="url" placeholder="Enter Website URL" required>
+    <button>INITIATE SCAN</button>
+</form>
+</div>
+</div>
+
+{% if result %}
+{% if 'Legitimate' in result %}
+<!-- SAFE -->
+<div class="safe-overlay">
+    <div class="cyber-shield">
+        <div class="shield-core">🛡</div>
+    </div>
+    <div class="safe-text">
+        FIREWALL ACTIVE<br>
+        CONNECTION VERIFIED
+    </div>
+</div>
+
+<script>
+setTimeout(()=>{
+    window.location.href="{{ request.form['url'] }}";
+},3500);
+</script>
+
+{% else %}
+<!-- UNSAFE -->
+<div class="attack-overlay">
+    <div class="red-grid"></div>
+    <div class="glitch-lines"></div>
+
+    <div class="skull-core">
+        <div class="skull">☠</div>
+        <div class="attack-text">
+            SYSTEM LOCKDOWN<br>
+            MALICIOUS URL BLOCKED
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+
+<script>
+/* MATRIX */
+const c=document.getElementById("matrix");
+const ctx=c.getContext("2d");
+c.width=innerWidth;
+c.height=innerHeight;
+
+const chars="01",size=14;
+const cols=c.width/size;
+const drops=Array.from({length:cols}).fill(1);
+
+setInterval(()=>{
+    ctx.fillStyle="rgba(0,0,0,.08)";
+    ctx.fillRect(0,0,c.width,c.height);
+    ctx.fillStyle="#00ffee";
+    ctx.font=size+"px monospace";
+    drops.forEach((y,i)=>{
+        ctx.fillText(chars[Math.random()*2|0],i*size,y*size);
+        drops[i]=y*size>c.height&&Math.random()>0.98?0:y+1;
+    });
+},33);
+</script>
+
+</body>
+</html>
